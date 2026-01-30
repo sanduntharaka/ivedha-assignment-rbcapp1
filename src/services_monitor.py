@@ -45,6 +45,7 @@ def main() -> None:
         up = is_service_active(unit)
 
         payload = {
+            "@timestamp": now.isoformat(),
             "service_name": service_name,
             "service_status": "UP" if up else "DOWN",
             "host_name": host_name,
