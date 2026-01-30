@@ -36,7 +36,12 @@ def healthcheck():
 
     app_status = "DOWN" if down_services else "UP"
 
-    return {"status": app_status, "services": statuses}
+    return {
+        "application_name": "rbcapp1",
+        "application_status": app_status,
+        "services": statuses,
+        "down_services": down_services
+    }
 
 
 @router.post("/add")
@@ -66,4 +71,9 @@ def healthcheck_service(serviceName: str):
     if not doc:
         raise HTTPException(
             status_code=404, detail=f"No data found for service {serviceName}")
-    return doc
+    return {
+        "service_name": doc.get("service_name", serviceName),
+        "service_status": doc.get("service_status", "DOWN"),
+        "host_name": doc.get("host_name"),
+        "timestamp": doc.get("@timestamp"),
+    }

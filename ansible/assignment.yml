@@ -1,0 +1,70 @@
+- name: Test2 - services monitor
+  hosts: all
+  gather_facts: true
+  vars:
+    action: "{{action | default('check-status')}}"
+
+    alert_email_to: "sanduntg@yahoo.com"
+
+    monitor_api_base: "http://localhost:8000"
+
+  tasks:
+    - name: Verify and install httpd
+      when:
+        - action == "verify_install"
+        - inventory_hostname in groups['httpd_hosts']
+      become: true
+      package:
+        name: "{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}"
+        state: present
+
+    - name: Check disk on all hosts
+      when: action == "check-disk"
+
+      block:
+        - name: Run df -P
+          command: df -P
+          register: df_out
+          changed_when: false
+
+        - name: Find disk usage > 80%
+          set_fact:
+            high_disk_lines: >-
+              {{
+                df_out.stdout_lines
+                | select("match", "^/")
+                | select("search", " ([8-9][0-9]|100)%")
+                | list
+              }}
+
+        - name: Show warning if disk usage is high
+          when: high_disk_lines | length > 0
+          debug:
+            msg:
+              - "ALERT: High disk usage on {{ inventory_hostname }}"
+              - "{{ high_disk_lines }}"
+
+        - name: send email
+          when: high_disk_lines | length > 0
+          debug:
+            msg: "Would send email to {{ alert_email_to }} about {{ inventory_hostname }} high disk usage"
+
+    - name: Check application status from REST API
+      when: action == "check-status"
+      delegate_to: localhost
+      run_once: true
+      uri:
+        url: "{{ monitor_api_base }}/healthcheck"
+        method: GET
+        return_content: true
+      register: hc
+
+    - name: Print status summary
+      when: action == "check-status"
+      delegate_to: localhost
+      run_once: true
+      debug:
+        msg:
+          - "application_name={{ hc.json.application_name }}"
+          - "application_status={{ hc.json.application_status }}"
+          - "down_services={{ hc.json.down_services | default([]) }}"
