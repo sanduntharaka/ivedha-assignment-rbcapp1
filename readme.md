@@ -34,5 +34,5 @@ sudo mkdir -p /var/log/services_monitor
 ## 5. Run the Application : Test 1
 
 ```sh
-python3 src/services_monitor.py
+python3 services_monitor.py
 ```

@@ -4,6 +4,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
 
 SERVICES = {
     "httpd": "httpd",
@@ -11,7 +12,7 @@ SERVICES = {
     "postgresql": "postgresql",
 }
 
-LOG_DIR = Path("/var/log/services_monitor")
+LOG_DIR = BASE_DIR / 'out' / 'logs'
 
 
 def ensure_log_dir():
